@@ -84,6 +84,8 @@ export interface Submission {
   id: string;
   homeworkId: string;
   videoUrl: string | null;
+  /** Duración del video en segundos. */
+  videoDurationSeconds?: number | null;
   status: SubmissionStatus;
   processingError?: string | null;
   submittedAt: string;
@@ -91,7 +93,8 @@ export interface Submission {
   aiEvaluatedAt?: string;
   reviewStartedAt?: string;
   reviewSubmittedAt?: string;
-  reviewDurationSeconds?: number;
+  /** Segundos que el docente tuvo la revisión abierta hasta publicar la nota. */
+  reviewDurationSeconds?: number | null;
   homework?: Homework & { course?: Course };
   /** Estudiantes etiquetados (varios = entrega grupal). */
   students: SubmissionStudent[];

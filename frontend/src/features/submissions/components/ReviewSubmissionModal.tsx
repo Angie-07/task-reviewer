@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Stack,
@@ -20,7 +20,11 @@ import {
 import { IconRobot, IconRefresh, IconAlertCircle } from '@tabler/icons-react';
 import { useSubmission, useStartReview, useReviewSubmission, useRetryAi } from '../hooks/useSubmissions';
 import { PerformanceLevel, RubricCriterion } from '@/types';
-import { CriterionEvaluationPayload } from '../api/submissions.api';
+import {
+  CriterionEvaluationPayload,
+  pauseReview,
+  pauseReviewOnUnload,
+} from '../api/submissions.api';
 
 interface Props {
   readonly submissionId: string | null;
@@ -51,6 +55,8 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
 
   const [evals, setEvals] = useState<EvalState[]>([]);
   const [started, setStarted] = useState(false);
+  /** Hay una sesión de revisión abierta en el backend (el cronómetro corre). */
+  const sessionOpen = useRef(false);
 
   const criteria: RubricCriterion[] = submission?.homework?.rubric?.criteria ?? [];
 
@@ -73,13 +79,43 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
         };
       }),
     );
-
-    if (submission.reviewStartedAt) setStarted(true);
   }, [submission?.id, submission?.aiEvaluatedAt, criteria.length]);
 
+  // Al abrir una revisión ya iniciada (y no publicada) se reanuda el cronómetro
+  useEffect(() => {
+    if (!opened || !submission) return;
+    setStarted(!!submission.reviewStartedAt);
+    if (submission.reviewStartedAt && !submission.teacherReviewed && !sessionOpen.current) {
+      sessionOpen.current = true;
+      startReview.mutate();
+    }
+  }, [opened, submission?.id, submission?.reviewStartedAt, submission?.teacherReviewed]);
+
+  // Al cerrar el modal o la pestaña se pausa el cronómetro
+  useEffect(() => {
+    if (!opened || !submissionId) return;
+    const id = submissionId;
+    const onPageHide = () => {
+      if (!sessionOpen.current) return;
+      sessionOpen.current = false;
+      pauseReviewOnUnload(id);
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      if (!sessionOpen.current) return;
+      sessionOpen.current = false;
+      pauseReview(id).catch(() => undefined);
+    };
+  }, [opened, submissionId]);
+
   function handleStart() {
+    sessionOpen.current = !submission?.teacherReviewed;
     startReview.mutate(undefined, {
       onSuccess: () => setStarted(true),
+      onError: () => {
+        sessionOpen.current = false;
+      },
     });
   }
 
@@ -100,7 +136,16 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
       finalReasoning: e.finalReasoning,
       editedByTeacher: e.editedByTeacher,
     }));
-    reviewMutation.mutate({ evaluations: payload }, { onSuccess: onClose });
+    reviewMutation.mutate(
+      { evaluations: payload },
+      {
+        onSuccess: () => {
+          // El backend ya cerró la sesión y congeló el tiempo al publicar
+          sessionOpen.current = false;
+          onClose();
+        },
+      },
+    );
   }
 
   const student =

@@ -1,4 +1,5 @@
-import { apiClient } from '@/lib/api-client';
+import { apiClient, API_BASE_URL } from '@/lib/api-client';
+import { useAuthStore } from '@/features/auth/store/auth.store';
 import { ApiResponse, PerformanceLevel, Submission } from '@/types';
 
 export interface CriterionEvaluationPayload {
@@ -34,6 +35,23 @@ export async function startReview(id: string): Promise<Submission> {
   return data.data;
 }
 
+export async function pauseReview(id: string): Promise<void> {
+  await apiClient.post(`/submissions/${id}/pause-review`);
+}
+
+/**
+ * Pausa la revisión cuando la pestaña se cierra o recarga: `keepalive` deja
+ * que la petición termine aunque la página ya se esté descargando.
+ */
+export function pauseReviewOnUnload(id: string) {
+  const token = useAuthStore.getState().accessToken;
+  void fetch(`${API_BASE_URL}/submissions/${id}/pause-review`, {
+    method: 'POST',
+    keepalive: true,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  }).catch(() => undefined);
+}
+
 export async function reviewSubmission(id: string, payload: ReviewSubmissionPayload): Promise<Submission> {
   const { data } = await apiClient.patch<ApiResponse<Submission>>(`/submissions/${id}/review`, payload);
   return data.data;
@@ -51,6 +69,8 @@ export interface VideoAssignment {
   file: File;
   /** Estudiantes que aparecen en el video (varios = entrega grupal). */
   studentIds: string[];
+  /** Duración del video en segundos (leída del archivo en el navegador). */
+  durationSeconds?: number;
 }
 
 /**
@@ -64,7 +84,12 @@ export async function bulkUploadSubmissions(
 ): Promise<Submission[]> {
   const form = new FormData();
   items.forEach((item) => form.append('files', item.file));
-  form.append('assignments', JSON.stringify(items.map((i) => ({ studentIds: i.studentIds }))));
+  form.append(
+    'assignments',
+    JSON.stringify(
+      items.map((i) => ({ studentIds: i.studentIds, durationSeconds: i.durationSeconds })),
+    ),
+  );
 
   const { data } = await apiClient.post<ApiResponse<Submission[]>>(
     `/homeworks/${homeworkId}/submissions/bulk`,

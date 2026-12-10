@@ -68,6 +68,8 @@ export class SubmissionsService {
                 data: {
                   homeworkId,
                   status: 'processing',
+                  videoDurationSeconds:
+                    a.durationSeconds == null ? null : Math.round(a.durationSeconds),
                   createdUser: teacherId,
                   students: {
                     create: a.studentIds.map((studentId) => ({ studentId, homeworkId })),
@@ -269,9 +271,16 @@ export class SubmissionsService {
     if (extra.length > 0)
       throw new BadRequestException(`Invalid criteria IDs: ${extra.join(', ')}`);
 
-    const now = new Date();
-    const reviewStarted = submission.reviewStartedAt ?? now;
-    const durationSeconds = Math.floor((now.getTime() - reviewStarted.getTime()) / 1000);
+    // El tiempo de revisión se congela al publicar la primera vez: las
+    // correcciones posteriores no lo modifican.
+    const timing = submission.teacherReviewed
+      ? {}
+      : {
+          reviewStartedAt: submission.reviewStartedAt ?? new Date(),
+          reviewSubmittedAt: new Date(),
+          reviewDurationSeconds: this.accumulatedReviewSeconds(submission),
+          reviewActiveSince: null,
+        };
 
     await Promise.all(
       dto.evaluations.map((ev) =>
@@ -299,9 +308,7 @@ export class SubmissionsService {
       where: { id },
       data: {
         teacherReviewed: true,
-        reviewStartedAt: reviewStarted,
-        reviewSubmittedAt: now,
-        reviewDurationSeconds: durationSeconds,
+        ...timing,
       },
       include: {
         evaluations: { include: { criterion: true } },
@@ -311,15 +318,57 @@ export class SubmissionsService {
     return { message: 'Review submitted', data: updated };
   }
 
+  /**
+   * Abre (o reanuda) una sesión de revisión. El cronómetro solo corre mientras
+   * la revisión está abierta; al cerrarla se llama a pauseReview.
+   */
   async startReview(id: string, teacherId: string) {
-    await this.findOwnedSubmission(id, teacherId, true);
+    const submission = await this.findOwnedSubmission(id, teacherId, true);
+    if (submission.teacherReviewed)
+      return { message: 'Review already submitted', data: submission };
 
+    const now = new Date();
     const updated = await this.prisma.submission.update({
       where: { id },
-      data: { reviewStartedAt: new Date() },
+      data: {
+        reviewStartedAt: submission.reviewStartedAt ?? now,
+        // Una sesión que quedó abierta (p. ej. se cayó el navegador) se descarta:
+        // no se sabe cuánto de ese tiempo fue revisión real.
+        reviewActiveSince: now,
+      },
     });
 
     return { message: 'Review started', data: updated };
+  }
+
+  /** Cierra la sesión de revisión abierta y suma sus segundos al acumulado. */
+  async pauseReview(id: string, teacherId: string) {
+    const submission = await this.findOwnedSubmission(id, teacherId);
+    const activeSince = submission.reviewActiveSince;
+    if (submission.teacherReviewed || !activeSince)
+      return { message: 'No active review session', data: null };
+
+    // Condición sobre reviewActiveSince: si llegan dos pausas a la vez solo cuenta una
+    await this.prisma.submission.updateMany({
+      where: { id, reviewActiveSince: activeSince, teacherReviewed: false },
+      data: {
+        reviewDurationSeconds: this.accumulatedReviewSeconds(submission),
+        reviewActiveSince: null,
+      },
+    });
+
+    return { message: 'Review paused', data: null };
+  }
+
+  /** Segundos ya acumulados + los de la sesión abierta (si la hay). */
+  private accumulatedReviewSeconds(submission: {
+    reviewDurationSeconds: number | null;
+    reviewActiveSince: Date | null;
+  }) {
+    const current = submission.reviewActiveSince
+      ? Math.max(0, Math.floor((Date.now() - submission.reviewActiveSince.getTime()) / 1000))
+      : 0;
+    return (submission.reviewDurationSeconds ?? 0) + current;
   }
 
   async retryAiEvaluation(id: string, teacherId: string) {

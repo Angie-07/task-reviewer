@@ -28,7 +28,7 @@ import {
   MAX_VIDEO_SIZE_BYTES,
 } from '@/features/submissions/api/submissions.api';
 import { useBulkUploadSubmissions } from '@/features/submissions/hooks/useSubmissions';
-import { getApiErrorMessage } from '@/lib/utils';
+import { formatClock, getApiErrorMessage } from '@/lib/utils';
 import { StudentSummary } from '@/types';
 
 interface Props {
@@ -47,11 +47,33 @@ interface VideoRow {
   file: File;
   previewUrl: string;
   studentIds: string[];
+  /** Duración en segundos, leída de los metadatos del video. */
+  durationSeconds?: number;
   error?: string;
 }
 
 function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function validDuration(value: number) {
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/** Lee la duración de un video local sin reproducirlo. */
+function readVideoDuration(url: string): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    const done = (value: number | undefined) => {
+      video.removeAttribute('src');
+      video.load();
+      resolve(value);
+    };
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => done(validDuration(video.duration));
+    video.onerror = () => done(undefined);
+    video.src = url;
+  });
 }
 
 function studentLabel(s: StudentSummary) {
@@ -158,6 +180,12 @@ export function BulkUploadVideosModal({
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, studentIds, error: undefined } : r)));
   };
 
+  const setRowDuration = (key: string, value: number) => {
+    const durationSeconds = validDuration(value);
+    if (durationSeconds === undefined) return;
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, durationSeconds } : r)));
+  };
+
   const optionsFor = (row: VideoRow) =>
     students
       .filter((s) => !takenStudentIds.has(s.id))
@@ -172,12 +200,20 @@ export function BulkUploadVideosModal({
 
   const canSubmit = rows.length > 0 && rows.every((r) => r.studentIds.length > 0) && !uploading;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setServerErrors([]);
     setProgress(0);
+    // Normalmente ya se leyó en la vista previa; si no, se lee ahora
+    const durations = await Promise.all(
+      rows.map((r) => r.durationSeconds ?? readVideoDuration(r.previewUrl)),
+    );
     uploadMutation.mutate(
       {
-        items: rows.map((r) => ({ file: r.file, studentIds: r.studentIds })),
+        items: rows.map((r, i) => ({
+          file: r.file,
+          studentIds: r.studentIds,
+          durationSeconds: durations[i],
+        })),
         onProgress: setProgress,
       },
       {
@@ -252,6 +288,7 @@ export function BulkUploadVideosModal({
                     preload="metadata"
                     controls
                     muted
+                    onLoadedMetadata={(e) => setRowDuration(row.key, e.currentTarget.duration)}
                     style={{ width: 160, height: 90, borderRadius: 6, background: '#000', flexShrink: 0 }}
                   />
                   <Stack gap={6} style={{ flex: 1, minWidth: 0 }}>
@@ -263,6 +300,7 @@ export function BulkUploadVideosModal({
                         </Text>
                         <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
                           {formatSize(row.file.size)}
+                          {row.durationSeconds !== undefined && ` · ${formatClock(row.durationSeconds)}`}
                         </Text>
                         {row.studentIds.length > 1 && (
                           <Badge size="xs" color="teal" variant="light" leftSection={<IconUsers size={10} />}>

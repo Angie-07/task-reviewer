@@ -83,8 +83,19 @@ La API estará disponible en `http://localhost:3000/api`
 | GET | /api/submissions/:id | Teacher/Admin | Ver entrega |
 | DELETE | /api/submissions/:id | Teacher | Eliminar entrega (libera a sus estudiantes) |
 | POST | /api/submissions/:id/retry-ai | Teacher | Reintentar evaluación con IA |
-| POST | /api/submissions/:id/start-review | Teacher | Iniciar revisión |
+| POST | /api/submissions/:id/start-review | Teacher | Iniciar/reanudar revisión (arranca el cronómetro) |
+| POST | /api/submissions/:id/pause-review | Teacher | Pausar revisión (suma la sesión a `review_duration_seconds`) |
 | PATCH | /api/submissions/:id/review | Teacher | Confirmar notas |
+
+### Tiempos medidos
+
+- `submission.video_duration_seconds`: duración del video, leída por el navegador al seleccionarlo
+  y enviada en `assignments[i].durationSeconds`.
+- `submission.review_duration_seconds`: segundos que el docente tuvo la revisión abierta
+  (revisando/modificando la evaluación IA) hasta publicar la nota. Se acumula entre sesiones:
+  `start-review` abre una sesión (`review_active_since`), `pause-review` la cierra y suma sus segundos,
+  y `PATCH review` suma la sesión en curso y congela el valor. Las correcciones posteriores a la
+  primera publicación no lo modifican.
 
 ### Entregas subidas por el docente
 

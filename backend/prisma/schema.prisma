@@ -165,12 +165,18 @@ model Submission {
   id                    String           @id @default(uuid()) @db.Uuid
   homeworkId            String           @map("homework_id") @db.Uuid
   videoUrl              String?          @map("video_url")
+  /// Duración del video en segundos (leída por el navegador al subirlo).
+  videoDurationSeconds  Int?             @map("video_duration_seconds")
   status                SubmissionStatus @default(processing)
   processingError       String?          @map("processing_error") @db.Text
   submittedAt           DateTime         @default(now()) @map("submitted_at") @db.Timestamptz
   reviewStartedAt       DateTime?        @map("review_started_at") @db.Timestamptz
   reviewSubmittedAt     DateTime?        @map("review_submitted_at") @db.Timestamptz
+  /// Segundos activos que el docente pasó revisando/modificando la evaluación IA
+  /// hasta publicar la nota. Se acumula entre sesiones (abrir/cerrar la revisión).
   reviewDurationSeconds Int?             @map("review_duration_seconds")
+  /// Inicio de la sesión de revisión abierta en este momento (null = no hay sesión).
+  reviewActiveSince     DateTime?        @map("review_active_since") @db.Timestamptz
   aiEvaluatedAt         DateTime?        @map("ai_evaluated_at") @db.Timestamptz
   teacherReviewed       Boolean          @default(false) @map("teacher_reviewed")
   createdUser           String?          @map("created_user") @db.Uuid

@@ -4,12 +4,17 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsNumber,
+  IsOptional,
   IsUUID,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
 export const MAX_VIDEOS_PER_BATCH = 15;
 export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB (límite del bucket)
+export const MAX_VIDEO_DURATION_SECONDS = 6 * 60 * 60;
 
 /** Estudiantes etiquetados en un video. Varios estudiantes = video grupal. */
 export class VideoAssignmentDto {
@@ -18,6 +23,13 @@ export class VideoAssignmentDto {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   studentIds: string[];
+
+  /** Duración del video en segundos, leída por el navegador al seleccionarlo. */
+  @IsOptional()
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(MAX_VIDEO_DURATION_SECONDS)
+  durationSeconds?: number;
 }
 
 /** Campo `assignments` del multipart: una entrada por archivo, en el mismo orden. */

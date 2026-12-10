@@ -27,6 +27,7 @@ import {
 import { useDeleteSubmission } from '@/features/submissions/hooks/useSubmissions';
 import { ReviewSubmissionModal } from './ReviewSubmissionModal';
 import { Submission } from '@/types';
+import { formatClock } from '@/lib/utils';
 
 interface Props {
   readonly submissions: Submission[] | undefined;
@@ -135,6 +136,7 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
             <Table.Th>Subido</Table.Th>
             <Table.Th>Estado</Table.Th>
             <Table.Th>Niveles</Table.Th>
+            <Table.Th>Tiempo de revisión</Table.Th>
             <Table.Th w={170}>Acciones</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -161,6 +163,9 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
                     <Group gap={4}>
                       <IconVideo size={14} />
                       Ver
+                      {sub.videoDurationSeconds != null && (
+                        <Text span size="xs" c="dimmed">({formatClock(sub.videoDurationSeconds)})</Text>
+                      )}
                     </Group>
                   </Anchor>
                 ) : (
@@ -184,6 +189,13 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
                       </Tooltip>
                     ))}
                   </Group>
+                ) : (
+                  <Text size="sm" c="dimmed">—</Text>
+                )}
+              </Table.Td>
+              <Table.Td>
+                {sub.teacherReviewed && sub.reviewDurationSeconds != null ? (
+                  <Text size="sm">{formatClock(sub.reviewDurationSeconds)}</Text>
                 ) : (
                   <Text size="sm" c="dimmed">—</Text>
                 )}

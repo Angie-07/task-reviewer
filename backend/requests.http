@@ -157,6 +157,10 @@ Authorization: Bearer {{teacherToken}}
 POST {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID/start-review
 Authorization: Bearer {{teacherToken}}
 
+### Pausar revisión (al cerrar el modal sin publicar)
+POST {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID/pause-review
+Authorization: Bearer {{teacherToken}}
+
 ### Confirmar notas
 PATCH {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID/review
 Content-Type: application/json

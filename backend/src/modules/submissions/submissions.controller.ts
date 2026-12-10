@@ -59,6 +59,12 @@ export class SubmissionsController {
   }
 
   @Roles('teacher')
+  @Post(':id/pause-review')
+  pauseReview(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+    return this.submissionsService.pauseReview(id, user.id);
+  }
+
+  @Roles('teacher')
   @Patch(':id/review')
   review(
     @Param('id', ParseUUIDPipe) id: string,
