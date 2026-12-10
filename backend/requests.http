@@ -2,7 +2,6 @@
 @baseUrl = http://localhost:3000/api
 @adminToken = REPLACE_WITH_TOKEN
 @teacherToken = REPLACE_WITH_TOKEN
-@studentToken = REPLACE_WITH_TOKEN
 
 ### ===== AUTH =====
 
@@ -49,7 +48,7 @@ Authorization: Bearer {{adminToken}}
   "roleId": "REPLACE_WITH_TEACHER_ROLE_ID"
 }
 
-### Crear student
+### Crear student (sin login: no lleva email ni contraseña)
 POST {{baseUrl}}/users
 Content-Type: application/json
 Authorization: Bearer {{adminToken}}
@@ -57,8 +56,7 @@ Authorization: Bearer {{adminToken}}
 {
   "name": "Juan",
   "lastname": "Pérez",
-  "email": "student@myspace.com",
-  "password": "Student123!",
+  "code": "2024-001",
   "roleId": "REPLACE_WITH_STUDENT_ROLE_ID"
 }
 
@@ -128,33 +126,32 @@ Authorization: Bearer {{teacherToken}}
   "rubricId": "REPLACE_WITH_RUBRIC_ID",
   "name": "Presentación final",
   "description": "Sube un video con tu presentación",
-  "isGroup": false,
   "startDate": "2025-05-01T00:00:00Z",
   "endDate": "2025-05-31T23:59:59Z",
   "status": "published"
 }
 
-### Crear grupo para tarea grupal
-POST {{baseUrl}}/homeworks/REPLACE_WITH_HOMEWORK_ID/groups
-Content-Type: application/json
-Authorization: Bearer {{teacherToken}}
-
-{
-  "name": "Grupo A",
-  "studentIds": ["REPLACE_WITH_STUDENT_ID"]
-}
-
 ### ===== SUBMISSIONS =====
 
-### Subir entrega individual
-POST {{baseUrl}}/submissions
-Content-Type: application/json
-Authorization: Bearer {{studentToken}}
+### Subir videos en masa (docente). assignments: un elemento por archivo, en el mismo orden
+POST {{baseUrl}}/homeworks/REPLACE_WITH_HOMEWORK_ID/submissions/bulk
+Authorization: Bearer {{teacherToken}}
+Content-Type: multipart/form-data; boundary=boundary
 
-{
-  "homeworkId": "REPLACE_WITH_HOMEWORK_ID",
-  "videoUrl": "https://example.com/video.mp4"
-}
+--boundary
+Content-Disposition: form-data; name="files"; filename="grupo1.mp4"
+Content-Type: video/mp4
+
+< ./videos/grupo1.mp4
+--boundary
+Content-Disposition: form-data; name="assignments"
+
+[{ "studentIds": ["REPLACE_WITH_STUDENT_ID", "REPLACE_WITH_STUDENT_ID_2"] }]
+--boundary--
+
+### Eliminar entrega (libera a sus estudiantes)
+DELETE {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID
+Authorization: Bearer {{teacherToken}}
 
 ### Iniciar revisión
 POST {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID/start-review
@@ -175,6 +172,6 @@ Authorization: Bearer {{teacherToken}}
   ]
 }
 
-### Ver mi entrega (student)
+### Ver entrega
 GET {{baseUrl}}/submissions/REPLACE_WITH_SUBMISSION_ID
-Authorization: Bearer {{studentToken}}
+Authorization: Bearer {{teacherToken}}

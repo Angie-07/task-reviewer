@@ -23,7 +23,9 @@ export class AuthService {
       include: { role: true },
     });
 
-    if (!user) throw new UnauthorizedException('Invalid credentials');
+    // Los estudiantes no inician sesión: el docente sube y etiqueta sus videos
+    if (!user || !user.password || user.role.name === 'student')
+      throw new UnauthorizedException('Invalid credentials');
 
     const passwordMatch = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatch) throw new UnauthorizedException('Invalid credentials');
@@ -55,7 +57,7 @@ export class AuthService {
       include: { role: true },
     });
 
-    if (!user?.hashedRefreshToken)
+    if (!user?.hashedRefreshToken || user.role.name === 'student')
       throw new ForbiddenException('Access denied');
 
     const tokenMatch = await bcrypt.compare(
@@ -85,7 +87,7 @@ export class AuthService {
     return { message: 'Logged out successfully', data: null };
   }
 
-  private async generateTokens(userId: string, email: string, role: string) {
+  private async generateTokens(userId: string, email: string | null, role: string) {
     const payload = { sub: userId, email, role };
 
     const [accessToken, refreshToken] = await Promise.all([

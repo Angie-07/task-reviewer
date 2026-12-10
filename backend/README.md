@@ -7,6 +7,9 @@ API REST educativa para evaluación de videos con rúbricas.
 - Node.js >= 20
 - pnpm >= 9
 - PostgreSQL >= 15
+- ffmpeg (`brew install ffmpeg` / `apt install ffmpeg`)
+- [deface](https://github.com/ORB-HD/deface) para difuminar caras en los videos: `pip install deface`
+  (se puede desactivar en desarrollo con `FACE_BLUR_ENABLED="false"`)
 
 ## Setup
 
@@ -71,14 +74,32 @@ La API estará disponible en `http://localhost:3000/api`
 | PATCH | /api/rubrics/:id | Teacher | Editar rúbrica |
 | DELETE | /api/rubrics/:id | Teacher | Eliminar rúbrica |
 | POST | /api/homeworks | Teacher | Crear tarea |
-| GET | /api/homeworks | Todos | Listar tareas |
-| GET | /api/homeworks/:id | Todos | Ver tarea |
+| GET | /api/homeworks?courseId= | Teacher/Admin | Listar tareas (filtro opcional por curso) |
+| GET | /api/homeworks/:id | Teacher/Admin | Ver tarea |
 | PATCH | /api/homeworks/:id | Teacher | Editar tarea |
 | DELETE | /api/homeworks/:id | Teacher | Eliminar tarea |
-| POST | /api/homeworks/:id/groups | Teacher | Crear grupo |
-| GET | /api/homeworks/:id/groups | Teacher/Student | Ver grupos |
-| POST | /api/submissions | Student | Subir entrega |
-| GET | /api/submissions | Todos | Listar entregas |
-| GET | /api/submissions/:id | Todos | Ver entrega |
+| POST | /api/homeworks/:id/submissions/bulk | Teacher | Subir hasta 15 videos etiquetados con estudiantes (multipart) |
+| GET | /api/submissions?homeworkId= | Teacher/Admin | Listar entregas |
+| GET | /api/submissions/:id | Teacher/Admin | Ver entrega |
+| DELETE | /api/submissions/:id | Teacher | Eliminar entrega (libera a sus estudiantes) |
+| POST | /api/submissions/:id/retry-ai | Teacher | Reintentar evaluación con IA |
 | POST | /api/submissions/:id/start-review | Teacher | Iniciar revisión |
 | PATCH | /api/submissions/:id/review | Teacher | Confirmar notas |
+
+### Entregas subidas por el docente
+
+Los estudiantes **no inician sesión** (no tienen email ni contraseña; solo nombre y un código opcional).
+El docente entra a Curso → Tarea y sube hasta 15 videos por tanda con
+`POST /api/homeworks/:id/submissions/bulk` (`multipart/form-data`):
+
+- `files`: los videos (máx. 15, 50 MB c/u, `video/*`).
+- `assignments`: JSON con un elemento por archivo, en el mismo orden:
+  `[{ "studentIds": ["<uuid>"] }, { "studentIds": ["<uuid>", "<uuid>"] }]`.
+  Un video con varios estudiantes es una entrega grupal.
+
+Reglas: todos los estudiantes deben estar matriculados en el curso y cada estudiante puede tener
+**una sola entrega por tarea** (índice único `submission_student(homework_id, student_id)`).
+
+La respuesta es inmediata: cada entrega queda en `status: "processing"` y en segundo plano se
+difuminan las caras, se sube el video a Supabase (`ready`) y se evalúa con IA. Si algo falla queda
+en `failed` con `processingError`; el docente la elimina y vuelve a subirla.

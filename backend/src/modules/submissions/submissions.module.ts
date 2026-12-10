@@ -1,10 +1,22 @@
 import { Module } from '@nestjs/common';
+import { UploadModule } from '@/modules/upload/upload.module';
 import { SubmissionsService } from './submissions.service';
-import { SubmissionsController } from './submissions.controller';
+import {
+  HomeworkSubmissionsController,
+  SubmissionsController,
+} from './submissions.controller';
 import { GeminiService } from './gemini.service';
+import { SubmissionAiService } from './submission-ai.service';
+import { SubmissionProcessorService } from './submission-processor.service';
 
 @Module({
-  controllers: [SubmissionsController],
-  providers: [SubmissionsService, GeminiService],
+  imports: [UploadModule],
+  controllers: [SubmissionsController, HomeworkSubmissionsController],
+  providers: [
+    SubmissionsService,
+    GeminiService,
+    SubmissionAiService,
+    SubmissionProcessorService,
+  ],
 })
 export class SubmissionsModule {}

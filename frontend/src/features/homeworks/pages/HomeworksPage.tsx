@@ -21,13 +21,11 @@ import {
   IconSend,
   IconLock,
   IconFileText,
-  IconUsers,
   IconVideo,
 } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
 import { useHomeworks, useDeleteHomework, useUpdateHomework } from '@/features/homeworks/hooks/useHomeworks';
 import { HomeworkFormModal } from '@/features/homeworks/components/HomeworkFormModal';
-import { GroupsModal } from '@/features/homeworks/components/GroupsModal';
-import { HomeworkSubmissionsModal } from '@/features/submissions/components/HomeworkSubmissionsModal';
 import { Homework, HomeworkStatus } from '@/types';
 
 const statusColor: Record<HomeworkStatus, string> = {
@@ -57,10 +55,7 @@ export function HomeworksPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editHomework, setEditHomework] = useState<Homework | null>(null);
-  const [groupsOpen, setGroupsOpen] = useState(false);
-  const [groupsHomework, setGroupsHomework] = useState<Homework | null>(null);
-  const [submissionsOpen, setSubmissionsOpen] = useState(false);
-  const [submissionsHomework, setSubmissionsHomework] = useState<Homework | null>(null);
+  const navigate = useNavigate();
 
   const openCreate = () => {
     setEditHomework(null);
@@ -72,14 +67,8 @@ export function HomeworksPage() {
     setModalOpen(true);
   };
 
-  const openGroups = (hw: Homework) => {
-    setGroupsHomework(hw);
-    setGroupsOpen(true);
-  };
-
   const openSubmissions = (hw: Homework) => {
-    setSubmissionsHomework(hw);
-    setSubmissionsOpen(true);
+    navigate(`/teacher/courses/${hw.courseId}/homeworks/${hw.id}`);
   };
 
   const changeStatus = (hw: Homework, status: HomeworkStatus) => {
@@ -122,7 +111,7 @@ export function HomeworksPage() {
             <Table.Tr>
               <Table.Th>Nombre</Table.Th>
               <Table.Th>Curso</Table.Th>
-              <Table.Th>Tipo</Table.Th>
+              <Table.Th>Entregas</Table.Th>
               <Table.Th>Inicio</Table.Th>
               <Table.Th>Cierre</Table.Th>
               <Table.Th>Estado</Table.Th>
@@ -146,9 +135,7 @@ export function HomeworksPage() {
                   <Text size="sm" c="dimmed">{hw.course?.name ?? '—'}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Badge variant="light" color={hw.isGroup ? 'teal' : 'blue'} size="sm">
-                    {hw.isGroup ? 'Grupal' : 'Individual'}
-                  </Badge>
+                  <Text size="sm">{hw._count?.submissions ?? 0}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{formatDate(hw.startDate)}</Text>
@@ -197,18 +184,11 @@ export function HomeworksPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap="xs">
-                    <Tooltip label="Ver entregas">
+                    <Tooltip label="Entregas y subida de videos">
                       <ActionIcon variant="subtle" color="blue" onClick={() => openSubmissions(hw)}>
                         <IconVideo size={16} />
                       </ActionIcon>
                     </Tooltip>
-                    {hw.isGroup && (
-                      <Tooltip label="Gestionar grupos">
-                        <ActionIcon variant="subtle" color="teal" onClick={() => openGroups(hw)}>
-                          <IconUsers size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                    )}
                     <Tooltip label="Editar">
                       <ActionIcon variant="subtle" onClick={() => openEdit(hw)}>
                         <IconEdit size={16} />
@@ -236,18 +216,6 @@ export function HomeworksPage() {
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
         editHomework={editHomework}
-      />
-
-      <GroupsModal
-        opened={groupsOpen}
-        onClose={() => setGroupsOpen(false)}
-        homework={groupsHomework}
-      />
-
-      <HomeworkSubmissionsModal
-        opened={submissionsOpen}
-        onClose={() => setSubmissionsOpen(false)}
-        homework={submissionsHomework}
       />
     </Stack>
   );

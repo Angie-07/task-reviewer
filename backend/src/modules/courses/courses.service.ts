@@ -8,6 +8,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 import { AssignStudentsDto } from './dto/assign-students.dto';
+import { publicUserSelect } from '@/common/prisma/public-user.select';
 
 @Injectable()
 export class CoursesService {
@@ -24,27 +25,21 @@ export class CoursesService {
 
     const course = await this.prisma.course.create({
       data: { name: dto.name, teacherId: dto.teacherId, createdUser: actorId },
-      include: { teacher: { include: { role: true } } },
+      include: { teacher: { select: publicUserSelect } },
     });
 
     return { message: 'Course created', data: course };
   }
 
   async findAll(user: { id: string; role: string }) {
-    let where: any = { state: 1 };
+    const where: any = { state: 1 };
 
     if (user.role === 'teacher') where.teacherId = user.id;
-    else if (user.role === 'student') {
-      const enrollments = await this.prisma.courseStudent.findMany({
-        where: { studentId: user.id, state: 1 },
-        select: { courseId: true },
-      });
-      where.id = { in: enrollments.map((e) => e.courseId) };
-    }
 
     const courses = await this.prisma.course.findMany({
       where,
-      include: { teacher: true },
+      include: { teacher: { select: publicUserSelect } },
+      orderBy: { name: 'asc' },
     });
 
     return { message: 'Courses retrieved', data: courses };
@@ -53,17 +48,19 @@ export class CoursesService {
   async findOne(id: string, user: { id: string; role: string }) {
     const course = await this.prisma.course.findFirst({
       where: { id, state: 1 },
-      include: { teacher: true, students: { where: { state: 1 }, include: { student: true } } },
+      include: {
+        teacher: { select: publicUserSelect },
+        students: {
+          where: { state: 1, student: { state: 1 } },
+          include: { student: { select: publicUserSelect } },
+          orderBy: [{ student: { lastname: 'asc' } }, { student: { name: 'asc' } }],
+        },
+      },
     });
     if (!course) throw new NotFoundException('Course not found');
 
     if (user.role === 'teacher' && course.teacherId !== user.id)
       throw new ForbiddenException();
-
-    if (user.role === 'student') {
-      const enrolled = course.students.some((s) => s.studentId === user.id);
-      if (!enrolled) throw new ForbiddenException();
-    }
 
     return { message: 'Course retrieved', data: course };
   }
@@ -75,7 +72,7 @@ export class CoursesService {
     const updated = await this.prisma.course.update({
       where: { id },
       data: { ...dto, updatedUser: actorId },
-      include: { teacher: true },
+      include: { teacher: { select: publicUserSelect } },
     });
 
     return { message: 'Course updated', data: updated };

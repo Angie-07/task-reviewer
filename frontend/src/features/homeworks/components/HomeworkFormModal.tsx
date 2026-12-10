@@ -4,7 +4,6 @@ import {
   TextInput,
   Textarea,
   Select,
-  Switch,
   Button,
   Stack,
   Group,
@@ -20,9 +19,11 @@ interface Props {
   readonly opened: boolean;
   readonly onClose: () => void;
   readonly editHomework?: Homework | null;
+  /** Curso preseleccionado al crear desde el detalle del curso. */
+  readonly defaultCourseId?: string;
 }
 
-export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
+export function HomeworkFormModal({ opened, onClose, editHomework, defaultCourseId }: Props) {
   const { data: courses } = useCourses();
   const { data: rubrics } = useRubrics();
   const createMutation = useCreateHomework();
@@ -37,7 +38,6 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
       description: '',
       courseId: '',
       rubricId: '',
-      isGroup: false,
       startDate: null as Date | null,
       endDate: null as Date | null,
       status: 'draft' as 'draft' | 'published' | 'closed',
@@ -63,15 +63,15 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
         description: editHomework.description,
         courseId: editHomework.courseId,
         rubricId: editHomework.rubricId,
-        isGroup: editHomework.isGroup,
         startDate: new Date(editHomework.startDate),
         endDate: new Date(editHomework.endDate),
         status: editHomework.status,
       });
     } else {
       form.reset();
+      if (defaultCourseId) form.setFieldValue('courseId', defaultCourseId);
     }
-  }, [editHomework, opened]);
+  }, [editHomework, opened, defaultCourseId]);
 
   const courseOptions = courses?.map((c) => ({ value: c.id, label: c.name })) ?? [];
   const rubricOptions = rubrics?.map((r) => ({ value: r.id, label: r.name })) ?? [];
@@ -88,7 +88,6 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
       description: values.description,
       courseId: values.courseId,
       rubricId: values.rubricId,
-      isGroup: values.isGroup,
       startDate: values.startDate!.toISOString(),
       endDate: values.endDate!.toISOString(),
       status: values.status,
@@ -119,7 +118,7 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
           />
           <Textarea
             label="Descripción"
-            placeholder="Instrucciones para los estudiantes"
+            placeholder="Instrucciones de la actividad"
             rows={3}
             {...form.getInputProps('description')}
           />
@@ -128,7 +127,7 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
             placeholder="Seleccionar curso"
             data={courseOptions}
             searchable
-            disabled={isEdit}
+            disabled={isEdit || !!defaultCourseId}
             {...form.getInputProps('courseId')}
           />
           <Select
@@ -158,11 +157,6 @@ export function HomeworkFormModal({ opened, onClose, editHomework }: Props) {
             label="Estado"
             data={statusOptions}
             {...form.getInputProps('status')}
-          />
-          <Switch
-            label="Tarea grupal"
-            disabled={isEdit}
-            {...form.getInputProps('isGroup', { type: 'checkbox' })}
           />
           <Button type="submit" loading={isPending} mt="xs">
             {isEdit ? 'Guardar cambios' : 'Crear tarea'}

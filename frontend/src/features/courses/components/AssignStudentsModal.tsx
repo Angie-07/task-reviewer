@@ -21,7 +21,7 @@ export function AssignStudentsModal({ opened, onClose, course }: Props) {
   const studentOptions =
     students?.map((s) => ({
       value: s.id,
-      label: `${s.name} ${s.lastname} — ${s.email}`,
+      label: s.code ? `${s.lastname}, ${s.name} — ${s.code}` : `${s.lastname}, ${s.name}`,
     })) ?? [];
 
   const handleSubmit = () => {

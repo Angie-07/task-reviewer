@@ -1,8 +1,8 @@
 import { apiClient } from '@/lib/api-client';
-import { ApiResponse, Course, User } from '@/types';
+import { ApiResponse, Course, StudentSummary, User } from '@/types';
 
-interface CourseDetail extends Course {
-  students: { student: User }[];
+export interface CourseDetail extends Course {
+  students: { student: StudentSummary }[];
 }
 
 export interface CreateCoursePayload {
@@ -52,7 +52,7 @@ export async function assignStudents(courseId: string, payload: AssignStudentsPa
   await apiClient.post(`/courses/${courseId}/students`, payload);
 }
 
-export async function getCourseStudents(courseId: string): Promise<User[]> {
+export async function getCourse(courseId: string): Promise<CourseDetail> {
   const { data } = await apiClient.get<ApiResponse<CourseDetail>>(`/courses/${courseId}`);
-  return data.data.students.map((s) => s.student);
+  return data.data;
 }

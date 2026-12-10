@@ -23,7 +23,7 @@ async function main() {
       console.error('Error updating bucket:', error.message);
       process.exit(1);
     }
-    console.log('Bucket "videos" updated (250 MB limit, video/* only)');
+    console.log('Bucket "videos" updated (50 MB limit, video/* only)');
   } else {
     const { error } = await supabase.storage.createBucket('videos', BUCKET_OPTIONS);
     if (error) {

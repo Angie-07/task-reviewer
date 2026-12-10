@@ -1,4 +1,4 @@
-import { IsString, IsBoolean, IsOptional, IsDateString, IsEnum } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsEnum } from 'class-validator';
 
 export class UpdateHomeworkDto {
   @IsOptional()
@@ -8,10 +8,6 @@ export class UpdateHomeworkDto {
   @IsOptional()
   @IsString()
   description?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  isGroup?: boolean;
 
   @IsOptional()
   @IsDateString()

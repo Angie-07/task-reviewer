@@ -19,6 +19,7 @@ import {
   IconEdit,
   IconTrash,
   IconUsers,
+  IconUserPlus,
   IconBook,
   IconSchool,
   IconAtom,
@@ -33,6 +34,8 @@ import {
 import { useCourses, useDeleteCourse } from '@/features/courses/hooks/useCourses';
 import { CourseFormModal } from '@/features/courses/components/CourseFormModal';
 import { AssignStudentsModal } from '@/features/courses/components/AssignStudentsModal';
+import { CourseStudentsModal } from '@/features/courses/components/CourseStudentsModal';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { Course } from '@/types';
 
@@ -50,11 +53,13 @@ export function CoursesPage() {
   const deleteMutation = useDeleteCourse();
   const { user } = useAuthStore();
   const isAdmin = user?.role.name === 'admin';
+  const navigate = useNavigate();
 
   const [formOpen, setFormOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [editCourse, setEditCourse] = useState<Course | null>(null);
   const [assignCourse, setAssignCourse] = useState<Course | null>(null);
+  const [studentsCourse, setStudentsCourse] = useState<Course | null>(null);
 
   const openCreate = () => { setEditCourse(null); setFormOpen(true); };
   const openEdit = (course: Course) => { setEditCourse(course); setFormOpen(true); };
@@ -104,7 +109,14 @@ export function CoursesPage() {
             const color = COLORS[hashIndex(course.id, COLORS.length)];
             const Icon = ICONS[hashIndex(course.id + '1', ICONS.length)];
             return (
-              <Card key={course.id} withBorder radius="md" padding="lg">
+              <Card
+                key={course.id}
+                withBorder
+                radius="md"
+                padding="lg"
+                style={isAdmin ? undefined : { cursor: 'pointer' }}
+                onClick={isAdmin ? undefined : () => navigate(`/teacher/courses/${course.id}`)}
+              >
                 <Stack align="center" gap="md">
                   <ThemeIcon color={color} variant="light" size={72} radius="xl">
                     <Icon size={40} />
@@ -120,9 +132,14 @@ export function CoursesPage() {
 
                   {isAdmin && (
                     <Group gap="xs" justify="center">
+                      <Tooltip label="Ver estudiantes asignados">
+                        <ActionIcon variant="light" color="grape" onClick={() => setStudentsCourse(course)}>
+                          <IconUsers size={16} />
+                        </ActionIcon>
+                      </Tooltip>
                       <Tooltip label="Asignar estudiantes">
                         <ActionIcon variant="light" color="teal" onClick={() => openAssign(course)}>
-                          <IconUsers size={16} />
+                          <IconUserPlus size={16} />
                         </ActionIcon>
                       </Tooltip>
                       <Tooltip label="Editar">
@@ -153,6 +170,12 @@ export function CoursesPage() {
         opened={formOpen}
         onClose={() => setFormOpen(false)}
         editCourse={editCourse}
+      />
+
+      <CourseStudentsModal
+        opened={!!studentsCourse}
+        onClose={() => setStudentsCourse(null)}
+        course={studentsCourse}
       />
 
       <AssignStudentsModal

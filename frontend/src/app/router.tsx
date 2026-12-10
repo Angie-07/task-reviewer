@@ -11,10 +11,8 @@ import { AnalyticsPage } from '@/features/analytics/pages/AnalyticsPage';
 // Teacher
 import { RubricsPage } from '@/features/rubrics/pages/RubricsPage';
 import { HomeworksPage } from '@/features/homeworks/pages/HomeworksPage';
-// Student
-import { StudentCoursesPage } from '@/features/courses/pages/StudentCoursesPage';
-import { StudentHomeworksPage } from '@/features/homeworks/pages/StudentHomeworksPage';
-import { StudentSubmissionsPage } from '@/features/submissions/pages/StudentSubmissionsPage';
+import { CourseDetailPage } from '@/features/courses/pages/CourseDetailPage';
+import { HomeworkDetailPage } from '@/features/homeworks/pages/HomeworkDetailPage';
 
 const router = createBrowserRouter([
   {
@@ -45,22 +43,10 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="courses" replace /> },
       { path: 'courses', element: <CoursesPage /> },
+      { path: 'courses/:courseId', element: <CourseDetailPage /> },
+      { path: 'courses/:courseId/homeworks/:homeworkId', element: <HomeworkDetailPage /> },
       { path: 'rubrics', element: <RubricsPage /> },
       { path: 'homeworks', element: <HomeworksPage /> },
-    ],
-  },
-  {
-    path: '/student',
-    element: (
-      <ProtectedRoute allowedRoles={['student']}>
-        <AppLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      { index: true, element: <Navigate to="courses" replace /> },
-      { path: 'courses', element: <StudentCoursesPage /> },
-      { path: 'homeworks', element: <StudentHomeworksPage /> },
-      { path: 'submissions', element: <StudentSubmissionsPage /> },
     ],
   },
   {

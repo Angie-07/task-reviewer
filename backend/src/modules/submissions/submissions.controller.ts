@@ -3,15 +3,24 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
   ParseUUIDPipe,
   UseGuards,
+  UseInterceptors,
+  UploadedFiles,
+  BadRequestException,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { extname } from 'node:path';
 import { SubmissionsService } from './submissions.service';
-import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { ReviewSubmissionDto } from './dto/review-submission.dto';
+import { MAX_VIDEOS_PER_BATCH, MAX_VIDEO_SIZE_BYTES } from './dto/bulk-upload.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
@@ -22,20 +31,25 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 export class SubmissionsController {
   constructor(private readonly submissionsService: SubmissionsService) {}
 
-  @Roles('student')
-  @Post()
-  create(@Body() dto: CreateSubmissionDto, @CurrentUser() user: any) {
-    return this.submissionsService.create(dto, user.id);
-  }
-
+  @Roles('teacher', 'admin')
   @Get()
-  findAll(@CurrentUser() user: any, @Query('homeworkId') homeworkId?: string) {
+  findAll(
+    @CurrentUser() user: any,
+    @Query('homeworkId', new ParseUUIDPipe({ optional: true })) homeworkId?: string,
+  ) {
     return this.submissionsService.findAll(user, homeworkId);
   }
 
+  @Roles('teacher', 'admin')
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
     return this.submissionsService.findOne(id, user);
+  }
+
+  @Roles('teacher')
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+    return this.submissionsService.remove(id, user.id);
   }
 
   @Roles('teacher')
@@ -58,5 +72,42 @@ export class SubmissionsController {
   @Post(':id/retry-ai')
   retryAi(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
     return this.submissionsService.retryAiEvaluation(id, user.id);
+  }
+}
+
+/** Subida masiva de videos de una tarea por parte del docente. */
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Controller('homeworks/:homeworkId/submissions')
+export class HomeworkSubmissionsController {
+  constructor(private readonly submissionsService: SubmissionsService) {}
+
+  @Roles('teacher')
+  @Post('bulk')
+  @UseInterceptors(
+    FilesInterceptor('files', MAX_VIDEOS_PER_BATCH, {
+      // En disco y no en memoria: una tanda puede pesar hasta 15 × 50 MB
+      storage: diskStorage({
+        destination: tmpdir(),
+        filename: (_, file, cb) => {
+          const ext = extname(file.originalname).toLowerCase();
+          const safeExt = /^\.[a-z0-9]{1,5}$/.test(ext) ? ext : '.mp4';
+          cb(null, `upload-${randomUUID()}${safeExt}`);
+        },
+      }),
+      limits: { fileSize: MAX_VIDEO_SIZE_BYTES },
+      fileFilter: (_, file, cb) => {
+        if (!file.mimetype.startsWith('video/'))
+          return cb(new BadRequestException('Solo se permiten archivos de video'), false);
+        cb(null, true);
+      },
+    }),
+  )
+  bulkUpload(
+    @Param('homeworkId', ParseUUIDPipe) homeworkId: string,
+    @UploadedFiles() files: Express.Multer.File[] | undefined,
+    @Body('assignments') assignments: string | undefined,
+    @CurrentUser() user: any,
+  ) {
+    return this.submissionsService.bulkCreate(homeworkId, files ?? [], assignments, user.id);
   }
 }

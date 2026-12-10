@@ -1,12 +1,6 @@
 import { apiClient } from '@/lib/api-client';
 import { ApiResponse, PerformanceLevel, Submission } from '@/types';
 
-export interface CreateSubmissionPayload {
-  homeworkId: string;
-  groupId?: string;
-  videoUrl: string;
-}
-
 export interface CriterionEvaluationPayload {
   criterionId: string;
   finalLevel: PerformanceLevel;
@@ -35,11 +29,6 @@ export async function getSubmission(id: string): Promise<Submission> {
   return data.data;
 }
 
-export async function createSubmission(payload: CreateSubmissionPayload): Promise<Submission> {
-  const { data } = await apiClient.post<ApiResponse<Submission>>('/submissions', payload);
-  return data.data;
-}
-
 export async function startReview(id: string): Promise<Submission> {
   const { data } = await apiClient.post<ApiResponse<Submission>>(`/submissions/${id}/start-review`);
   return data.data;
@@ -55,17 +44,42 @@ export async function retryAiEvaluation(id: string): Promise<Submission> {
   return data.data;
 }
 
-export async function uploadVideo(
-  file: File,
+export const MAX_VIDEOS_PER_BATCH = 15;
+export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
+
+export interface VideoAssignment {
+  file: File;
+  /** Estudiantes que aparecen en el video (varios = entrega grupal). */
+  studentIds: string[];
+}
+
+/**
+ * Sube una tanda de videos de una tarea. El backend responde en cuanto recibe
+ * los archivos; el difuminado y la evaluación con IA siguen en segundo plano.
+ */
+export async function bulkUploadSubmissions(
+  homeworkId: string,
+  items: VideoAssignment[],
   onProgress?: (pct: number) => void,
-): Promise<string> {
+): Promise<Submission[]> {
   const form = new FormData();
-  form.append('file', file);
-  const { data } = await apiClient.post<ApiResponse<{ url: string }>>('/upload/video', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: (e) => {
-      if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total));
+  items.forEach((item) => form.append('files', item.file));
+  form.append('assignments', JSON.stringify(items.map((i) => ({ studentIds: i.studentIds }))));
+
+  const { data } = await apiClient.post<ApiResponse<Submission[]>>(
+    `/homeworks/${homeworkId}/submissions/bulk`,
+    form,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 0,
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total));
+      },
     },
-  });
-  return data.data.url;
+  );
+  return data.data;
+}
+
+export async function deleteSubmission(id: string): Promise<void> {
+  await apiClient.delete(`/submissions/${id}`);
 }

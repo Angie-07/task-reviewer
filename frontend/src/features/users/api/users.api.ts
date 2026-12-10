@@ -4,8 +4,12 @@ import { ApiResponse, User, Role } from '@/types';
 export interface CreateUserPayload {
   name: string;
   lastname: string;
-  email: string;
-  password: string;
+  /** Solo admin y docentes. */
+  email?: string;
+  /** Solo admin y docentes. */
+  password?: string;
+  /** Código del estudiante (opcional). */
+  code?: string;
   roleId: string;
 }
 
@@ -14,6 +18,7 @@ export interface UpdateUserPayload {
   lastname?: string;
   email?: string;
   password?: string;
+  code?: string;
   roleId?: string;
 }
 

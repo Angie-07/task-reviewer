@@ -1,7 +1,6 @@
 import {
   IsString,
   IsUUID,
-  IsBoolean,
   IsOptional,
   IsDateString,
   IsEnum,
@@ -19,10 +18,6 @@ export class CreateHomeworkDto {
 
   @IsString()
   description: string;
-
-  @IsOptional()
-  @IsBoolean()
-  isGroup?: boolean;
 
   @IsDateString()
   startDate: string;

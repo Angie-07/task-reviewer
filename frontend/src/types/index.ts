@@ -7,7 +7,10 @@ export interface User {
   id: string;
   name: string;
   lastname: string;
-  email: string;
+  /** Solo admin y docentes; los estudiantes no inician sesión. */
+  email?: string | null;
+  /** Código del estudiante (opcional). */
+  code?: string | null;
   role: Role;
   state: number;
   createdAt: string;
@@ -30,12 +33,12 @@ export interface Homework {
   rubricId: string;
   name: string;
   description: string;
-  isGroup: boolean;
   startDate: string;
   endDate: string;
   status: HomeworkStatus;
   course?: Course;
   rubric?: Rubric;
+  _count?: { submissions: number };
 }
 
 export type PerformanceLevel = 'AD' | 'A' | 'B' | 'C';
@@ -64,12 +67,25 @@ export interface Rubric {
   criteria: RubricCriterion[];
 }
 
+/** processing: difuminando/subiendo el video · ready: video listo · failed: error al procesar */
+export type SubmissionStatus = 'processing' | 'ready' | 'failed';
+
+/** Datos públicos de un estudiante (sin credenciales). */
+export type StudentSummary = Pick<User, 'id' | 'name' | 'lastname' | 'code' | 'email'>;
+
+export interface SubmissionStudent {
+  id: string;
+  submissionId: string;
+  studentId: string;
+  student: StudentSummary;
+}
+
 export interface Submission {
   id: string;
   homeworkId: string;
-  studentId?: string;
-  groupId?: string;
-  videoUrl: string;
+  videoUrl: string | null;
+  status: SubmissionStatus;
+  processingError?: string | null;
   submittedAt: string;
   teacherReviewed: boolean;
   aiEvaluatedAt?: string;
@@ -77,8 +93,8 @@ export interface Submission {
   reviewSubmittedAt?: string;
   reviewDurationSeconds?: number;
   homework?: Homework & { course?: Course };
-  student?: User;
-  group?: HomeworkGroup;
+  /** Estudiantes etiquetados (varios = entrega grupal). */
+  students: SubmissionStudent[];
   evaluations?: CriterionEvaluation[];
 }
 
@@ -93,22 +109,6 @@ export interface CriterionEvaluation {
   finalReasoning: string;
   editedByTeacher: boolean;
   criterion?: RubricCriterion;
-}
-
-export interface HomeworkGroupMember {
-  id: string;
-  groupId: string;
-  studentId: string;
-  student: User;
-}
-
-export interface HomeworkGroup {
-  id: string;
-  homeworkId: string;
-  name: string;
-  state: number;
-  members: HomeworkGroupMember[];
-  hasSubmission?: boolean;
 }
 
 export interface ApiResponse<T> {

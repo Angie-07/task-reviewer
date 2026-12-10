@@ -103,9 +103,8 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
     reviewMutation.mutate({ evaluations: payload }, { onSuccess: onClose });
   }
 
-  const student = submission?.student
-    ? `${submission.student.name} ${submission.student.lastname}`
-    : submission?.group?.name ?? '—';
+  const student =
+    submission?.students.map((s) => `${s.student.name} ${s.student.lastname}`).join(', ') || '—';
 
   return (
     <Modal
@@ -129,7 +128,7 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
             </div>
             <AspectRatio ratio={16 / 9}>
               <video
-                src={submission.videoUrl}
+                src={submission.videoUrl ?? undefined}
                 controls
                 style={{ width: '100%', height: '100%', borderRadius: 8, background: '#000' }}
               >

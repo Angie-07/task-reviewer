@@ -6,18 +6,23 @@ import {
   createHomework,
   updateHomework,
   deleteHomework,
-  getGroups,
-  createGroup,
   CreateHomeworkPayload,
   UpdateHomeworkPayload,
-  CreateGroupPayload,
 } from '@/features/homeworks/api/homeworks.api';
 import { getApiErrorMessage } from '@/lib/utils';
 
 export const HOMEWORKS_QUERY_KEY = ['homeworks'];
 
 export function useHomeworks() {
-  return useQuery({ queryKey: HOMEWORKS_QUERY_KEY, queryFn: getHomeworks });
+  return useQuery({ queryKey: HOMEWORKS_QUERY_KEY, queryFn: () => getHomeworks() });
+}
+
+export function useCourseHomeworks(courseId: string | null) {
+  return useQuery({
+    queryKey: [...HOMEWORKS_QUERY_KEY, 'course', courseId],
+    queryFn: () => getHomeworks(courseId!),
+    enabled: !!courseId,
+  });
 }
 
 export function useHomework(id: string | null) {
@@ -64,32 +69,6 @@ export function useDeleteHomework() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: HOMEWORKS_QUERY_KEY });
       notifications.show({ color: 'green', message: 'Tarea eliminada' });
-    },
-    onError: (error) => {
-      notifications.show({ color: 'red', title: 'Error', message: getApiErrorMessage(error) });
-    },
-  });
-}
-
-export function groupsQueryKey(homeworkId: string) {
-  return ['homeworks', homeworkId, 'groups'];
-}
-
-export function useGroups(homeworkId: string | null) {
-  return useQuery({
-    queryKey: groupsQueryKey(homeworkId ?? ''),
-    queryFn: () => getGroups(homeworkId!),
-    enabled: !!homeworkId,
-  });
-}
-
-export function useCreateGroup(homeworkId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CreateGroupPayload) => createGroup(homeworkId, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: groupsQueryKey(homeworkId) });
-      notifications.show({ color: 'green', message: 'Grupo creado' });
     },
     onError: (error) => {
       notifications.show({ color: 'red', title: 'Error', message: getApiErrorMessage(error) });

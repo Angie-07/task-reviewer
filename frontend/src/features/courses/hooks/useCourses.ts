@@ -4,7 +4,7 @@ import {
   getCourses,
   getTeachers,
   getStudents,
-  getCourseStudents,
+  getCourse,
   createCourse,
   updateCourse,
   deleteCourse,
@@ -31,11 +31,21 @@ export function useStudents() {
   return useQuery({ queryKey: STUDENTS_QUERY_KEY, queryFn: getStudents });
 }
 
+export function useCourse(courseId: string | null) {
+  return useQuery({
+    queryKey: [...COURSES_QUERY_KEY, courseId],
+    queryFn: () => getCourse(courseId!),
+    enabled: !!courseId,
+  });
+}
+
+/** Estudiantes matriculados en el curso. */
 export function useCourseStudents(courseId: string | null) {
   return useQuery({
-    queryKey: ['courses', courseId, 'students'],
-    queryFn: () => getCourseStudents(courseId!),
+    queryKey: [...COURSES_QUERY_KEY, courseId],
+    queryFn: () => getCourse(courseId!),
     enabled: !!courseId,
+    select: (course) => course.students.map((s) => s.student),
   });
 }
 

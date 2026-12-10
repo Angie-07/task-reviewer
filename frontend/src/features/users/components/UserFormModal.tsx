@@ -18,30 +18,44 @@ export function UserFormModal({ opened, onClose, editUser }: Props) {
   const isEdit = !!editUser;
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  const roleNameById = (id: string) => roles?.find((r) => r.id === id)?.name;
+  const wasStudent = editUser?.role.name === 'student';
+
   const form = useForm({
     initialValues: {
       name: '',
       lastname: '',
       email: '',
       password: '',
+      code: '',
       roleId: '',
     },
     validate: {
       name: (v) => (v.trim() ? null : 'Requerido'),
       lastname: (v) => (v.trim() ? null : 'Requerido'),
-      email: (v) => (/^\S+@\S+/.test(v) ? null : 'Email inválido'),
-      password: (v) => (!isEdit && v.length < 6 ? 'Mínimo 6 caracteres' : null),
+      // Los estudiantes no inician sesión: no tienen correo ni contraseña
+      email: (v, values) =>
+        roleNameById(values.roleId) === 'student' || /^\S+@\S+/.test(v) ? null : 'Email inválido',
+      password: (v, values) => {
+        if (roleNameById(values.roleId) === 'student') return null;
+        const required = !isEdit || wasStudent;
+        if (required || v) return v.length < 6 ? 'Mínimo 6 caracteres' : null;
+        return null;
+      },
       roleId: (v) => (v ? null : 'Selecciona un rol'),
     },
   });
+
+  const isStudent = roleNameById(form.values.roleId) === 'student';
 
   useEffect(() => {
     if (editUser) {
       form.setValues({
         name: editUser.name,
         lastname: editUser.lastname,
-        email: editUser.email,
+        email: editUser.email ?? '',
         password: '',
+        code: editUser.code ?? '',
         roleId: editUser.role.id,
       });
     } else {
@@ -58,15 +72,23 @@ export function UserFormModal({ opened, onClose, editUser }: Props) {
       const payload: Record<string, string> = {};
       if (values.name !== editUser!.name) payload.name = values.name;
       if (values.lastname !== editUser!.lastname) payload.lastname = values.lastname;
-      if (values.email !== editUser!.email) payload.email = values.email;
       if (values.roleId !== editUser!.role.id) payload.roleId = values.roleId;
-      if (values.password) payload.password = values.password;
+      if (isStudent) {
+        if (values.code !== (editUser!.code ?? '')) payload.code = values.code;
+      } else {
+        if (values.email !== (editUser!.email ?? '')) payload.email = values.email;
+        if (values.password) payload.password = values.password;
+      }
       updateMutation.mutate(
         { id: editUser!.id, payload },
         { onSuccess: onClose },
       );
     } else {
-      createMutation.mutate(values, { onSuccess: onClose });
+      const { email, password, code, ...base } = values;
+      const payload = isStudent
+        ? { ...base, ...(code.trim() ? { code: code.trim() } : {}) }
+        : { ...base, email, password };
+      createMutation.mutate(payload, { onSuccess: onClose });
     }
   };
 
@@ -81,18 +103,29 @@ export function UserFormModal({ opened, onClose, editUser }: Props) {
         <Stack gap="sm">
           <TextInput label="Nombre" placeholder="Juan" {...form.getInputProps('name')} />
           <TextInput label="Apellido" placeholder="Pérez" {...form.getInputProps('lastname')} />
-          <TextInput label="Correo" placeholder="correo@ejemplo.com" {...form.getInputProps('email')} />
-          <PasswordInput
-            label={isEdit ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña'}
-            placeholder="••••••••"
-            {...form.getInputProps('password')}
-          />
           <Select
             label="Rol"
             placeholder="Seleccionar rol"
             data={roleOptions}
             {...form.getInputProps('roleId')}
           />
+          {isStudent ? (
+            <TextInput
+              label="Código de estudiante (opcional)"
+              placeholder="2024-001"
+              description="Los estudiantes no inician sesión; el docente sube y etiqueta sus videos."
+              {...form.getInputProps('code')}
+            />
+          ) : (
+            <>
+              <TextInput label="Correo" placeholder="correo@ejemplo.com" {...form.getInputProps('email')} />
+              <PasswordInput
+                label={isEdit && !wasStudent ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña'}
+                placeholder="••••••••"
+                {...form.getInputProps('password')}
+              />
+            </>
+          )}
           <Button type="submit" loading={isPending} mt="xs">
             {isEdit ? 'Guardar cambios' : 'Crear usuario'}
           </Button>

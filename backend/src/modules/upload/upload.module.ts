@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { UploadController } from './upload.controller';
 import { UploadService } from './upload.service';
+import { FaceBlurService } from './face-blur.service';
 
 @Module({
-  controllers: [UploadController],
-  providers: [UploadService],
+  providers: [UploadService, FaceBlurService],
+  exports: [UploadService, FaceBlurService],
 })
 export class UploadModule {}

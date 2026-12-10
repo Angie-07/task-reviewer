@@ -6,13 +6,13 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 import { HomeworksService } from './homeworks.service';
 import { CreateHomeworkDto } from './dto/create-homework.dto';
 import { UpdateHomeworkDto } from './dto/update-homework.dto';
-import { CreateGroupDto } from './dto/create-group.dto';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
@@ -30,8 +30,11 @@ export class HomeworksController {
   }
 
   @Get()
-  findAll(@CurrentUser() user: any) {
-    return this.homeworksService.findAll(user);
+  findAll(
+    @CurrentUser() user: any,
+    @Query('courseId', new ParseUUIDPipe({ optional: true })) courseId?: string,
+  ) {
+    return this.homeworksService.findAll(user, courseId);
   }
 
   @Get(':id')
@@ -53,20 +56,5 @@ export class HomeworksController {
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
     return this.homeworksService.remove(id, user.id);
-  }
-
-  @Roles('teacher')
-  @Post(':id/groups')
-  createGroup(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CreateGroupDto,
-    @CurrentUser() user: any,
-  ) {
-    return this.homeworksService.createGroup(id, dto, user.id);
-  }
-
-  @Get(':id/groups')
-  findGroups(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
-    return this.homeworksService.findGroups(id, user);
   }
 }

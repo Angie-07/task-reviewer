@@ -20,6 +20,12 @@ enum HomeworkStatus {
   closed
 }
 
+enum SubmissionStatus {
+  processing
+  ready
+  failed
+}
+
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
   name        String   @unique
@@ -38,8 +44,9 @@ model User {
   id                 String    @id @default(uuid()) @db.Uuid
   name               String
   lastname           String
-  email              String    @unique
-  password           String
+  email              String?   @unique
+  password           String?
+  code               String?   @unique
   roleId             String    @map("role_id") @db.Uuid
   hashedRefreshToken String?   @map("hashed_refresh_token")
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -48,12 +55,11 @@ model User {
   updatedUser        String?   @map("updated_user") @db.Uuid
   state              Int       @default(1)
 
-  role             Role                  @relation(fields: [roleId], references: [id])
-  taughtCourses    Course[]              @relation("TeacherCourses")
-  enrolledCourses  CourseStudent[]
-  rubrics          Rubric[]
-  submissions      Submission[]
-  groupMemberships HomeworkGroupMember[]
+  role            Role                @relation(fields: [roleId], references: [id])
+  taughtCourses   Course[]            @relation("TeacherCourses")
+  enrolledCourses CourseStudent[]
+  rubrics         Rubric[]
+  submissions     SubmissionStudent[]
 
   @@map("user")
 }
@@ -138,7 +144,6 @@ model Homework {
   rubricId    String         @map("rubric_id") @db.Uuid
   name        String
   description String         @db.Text
-  isGroup     Boolean        @default(false) @map("is_group")
   startDate   DateTime       @map("start_date") @db.Timestamptz
   endDate     DateTime       @map("end_date") @db.Timestamptz
   status      HomeworkStatus @default(draft)
@@ -148,60 +153,52 @@ model Homework {
   updatedUser String?        @map("updated_user") @db.Uuid
   state       Int            @default(1)
 
-  course      Course          @relation(fields: [courseId], references: [id])
-  rubric      Rubric          @relation(fields: [rubricId], references: [id])
-  groups      HomeworkGroup[]
-  submissions Submission[]
+  course             Course              @relation(fields: [courseId], references: [id])
+  rubric             Rubric              @relation(fields: [rubricId], references: [id])
+  submissions        Submission[]
+  submissionStudents SubmissionStudent[]
 
   @@map("homework")
 }
 
-model HomeworkGroup {
-  id         String   @id @default(uuid()) @db.Uuid
-  homeworkId String   @map("homework_id") @db.Uuid
-  name       String
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-  state      Int      @default(1)
-
-  homework    Homework              @relation(fields: [homeworkId], references: [id])
-  members     HomeworkGroupMember[]
-  submissions Submission[]
-
-  @@map("homework_group")
-}
-
-model HomeworkGroupMember {
-  id        String @id @default(uuid()) @db.Uuid
-  groupId   String @map("group_id") @db.Uuid
-  studentId String @map("student_id") @db.Uuid
-
-  group   HomeworkGroup @relation(fields: [groupId], references: [id])
-  student User          @relation(fields: [studentId], references: [id])
-
-  @@unique([groupId, studentId])
-  @@map("homework_group_member")
-}
-
 model Submission {
-  id                    String    @id @default(uuid()) @db.Uuid
-  homeworkId            String    @map("homework_id") @db.Uuid
-  studentId             String?   @map("student_id") @db.Uuid
-  groupId               String?   @map("group_id") @db.Uuid
-  videoUrl              String    @map("video_url")
-  submittedAt           DateTime  @default(now()) @map("submitted_at") @db.Timestamptz
-  reviewStartedAt       DateTime? @map("review_started_at") @db.Timestamptz
-  reviewSubmittedAt     DateTime? @map("review_submitted_at") @db.Timestamptz
-  reviewDurationSeconds Int?      @map("review_duration_seconds")
-  aiEvaluatedAt         DateTime? @map("ai_evaluated_at") @db.Timestamptz
-  teacherReviewed       Boolean   @default(false) @map("teacher_reviewed")
-  state                 Int       @default(1)
+  id                    String           @id @default(uuid()) @db.Uuid
+  homeworkId            String           @map("homework_id") @db.Uuid
+  videoUrl              String?          @map("video_url")
+  status                SubmissionStatus @default(processing)
+  processingError       String?          @map("processing_error") @db.Text
+  submittedAt           DateTime         @default(now()) @map("submitted_at") @db.Timestamptz
+  reviewStartedAt       DateTime?        @map("review_started_at") @db.Timestamptz
+  reviewSubmittedAt     DateTime?        @map("review_submitted_at") @db.Timestamptz
+  reviewDurationSeconds Int?             @map("review_duration_seconds")
+  aiEvaluatedAt         DateTime?        @map("ai_evaluated_at") @db.Timestamptz
+  teacherReviewed       Boolean          @default(false) @map("teacher_reviewed")
+  createdUser           String?          @map("created_user") @db.Uuid
+  updatedUser           String?          @map("updated_user") @db.Uuid
+  state                 Int              @default(1)
 
   homework    Homework                        @relation(fields: [homeworkId], references: [id])
-  student     User?                           @relation(fields: [studentId], references: [id])
-  group       HomeworkGroup?                  @relation(fields: [groupId], references: [id])
+  students    SubmissionStudent[]
   evaluations SubmissionCriterionEvaluation[]
 
   @@map("submission")
+}
+
+/// Estudiantes etiquetados en una entrega. Un estudiante solo puede tener una
+/// entrega por tarea: lo garantiza el índice único (homework_id, student_id).
+model SubmissionStudent {
+  id           String @id @default(uuid()) @db.Uuid
+  submissionId String @map("submission_id") @db.Uuid
+  studentId    String @map("student_id") @db.Uuid
+  homeworkId   String @map("homework_id") @db.Uuid
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id])
+  homework   Homework   @relation(fields: [homeworkId], references: [id])
+
+  @@unique([homeworkId, studentId])
+  @@index([submissionId])
+  @@map("submission_student")
 }
 
 model SubmissionCriterionEvaluation {

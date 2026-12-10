@@ -80,7 +80,7 @@ export function UsersPage() {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Nombre</Table.Th>
-              <Table.Th>Email</Table.Th>
+              <Table.Th>Email / Código</Table.Th>
               <Table.Th>Rol</Table.Th>
               <Table.Th w={100}>Acciones</Table.Th>
             </Table.Tr>
@@ -91,7 +91,7 @@ export function UsersPage() {
                 <Table.Td>
                   {user.name} {user.lastname}
                 </Table.Td>
-                <Table.Td>{user.email}</Table.Td>
+                <Table.Td>{user.email ?? user.code ?? '—'}</Table.Td>
                 <Table.Td>
                   <Badge color={roleColor[user.role.name]} variant="light">
                     {roleLabel[user.role.name]}

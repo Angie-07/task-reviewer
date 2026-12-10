@@ -98,6 +98,7 @@ ${rubricText}
 
 INSTRUCCIONES:
 - Observa detenidamente el video completo.
+- Las caras de las personas en el video están difuminadas intencionalmente por privacidad. No penalices ningún criterio por no poder ver el rostro (expresión facial, contacto visual, etc.); evalúa con base en la voz, el lenguaje corporal y el contenido.
 - Para cada criterio asigna exactamente uno de estos niveles: AD, A, B, o C.
 - Si el nivel asignado NO es AD (máximo), proporciona retroalimentación detallada pero concisa: fortalezas observadas, errores específicos con su causa, y pasos concretos o recursos para mejorar.
 - Si el nivel asignado ES AD, una justificación breve es suficiente.

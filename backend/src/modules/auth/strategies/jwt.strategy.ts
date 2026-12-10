@@ -21,7 +21,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.prisma.user.findFirst({
       where: { id: payload.sub, state: 1 },
     });
-    if (!user) throw new UnauthorizedException();
+    // Sesiones de estudiantes emitidas antes de quitarles el login
+    if (!user || payload.role === 'student') throw new UnauthorizedException();
     return { id: payload.sub, email: payload.email, role: payload.role };
   }
 }

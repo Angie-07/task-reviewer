@@ -3,7 +3,6 @@ import {
   IconUsers,
   IconBook,
   IconClipboardList,
-  IconVideo,
   IconLayoutDashboard,
   IconLogout,
   IconSchool,
@@ -24,22 +23,13 @@ const teacherLinks = [
   { label: 'Tareas', icon: IconClipboardList, href: '/teacher/homeworks' },
 ];
 
-const studentLinks = [
-  { label: 'Mis cursos', icon: IconSchool, href: '/student/courses' },
-  { label: 'Mis tareas', icon: IconClipboardList, href: '/student/homeworks' },
-  { label: 'Mis entregas', icon: IconVideo, href: '/student/submissions' },
-];
-
 export function NavbarContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
 
   const roleName = user?.role.name;
-  const links =
-    roleName === 'admin' ? adminLinks :
-    roleName === 'teacher' ? teacherLinks :
-    studentLinks;
+  const links = roleName === 'admin' ? adminLinks : teacherLinks;
 
   const handleLogout = async () => {
     try {
