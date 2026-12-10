@@ -69,6 +69,8 @@ export interface VideoAssignment {
   file: File;
   /** Estudiantes que aparecen en el video (varios = entrega grupal). */
   studentIds: string[];
+  /** Código del video ingresado por el docente. */
+  videoCode?: number;
   /** Duración del video en segundos (leída del archivo en el navegador). */
   durationSeconds?: number;
 }
@@ -87,7 +89,11 @@ export async function bulkUploadSubmissions(
   form.append(
     'assignments',
     JSON.stringify(
-      items.map((i) => ({ studentIds: i.studentIds, durationSeconds: i.durationSeconds })),
+      items.map((i) => ({
+        studentIds: i.studentIds,
+        videoCode: i.videoCode,
+        durationSeconds: i.durationSeconds,
+      })),
     ),
   );
 

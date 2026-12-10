@@ -146,7 +146,7 @@ Content-Type: video/mp4
 --boundary
 Content-Disposition: form-data; name="assignments"
 
-[{ "studentIds": ["REPLACE_WITH_STUDENT_ID", "REPLACE_WITH_STUDENT_ID_2"] }]
+[{ "studentIds": ["REPLACE_WITH_STUDENT_ID", "REPLACE_WITH_STUDENT_ID_2"], "videoCode": 1 }]
 --boundary--
 
 ### Eliminar entrega (libera a sus estudiantes)

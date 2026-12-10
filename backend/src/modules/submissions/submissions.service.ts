@@ -59,6 +59,7 @@ export class SubmissionsService {
         throw new BadRequestException('Cada video debe tener su lista de estudiantes');
 
       await this.validateTags(homework, assignments.map((a) => a.studentIds));
+      await this.validateVideoCodes(homework.id, assignments.map((a) => a.videoCode));
 
       const submissions = await this.prisma
         .$transaction((tx) =>
@@ -68,6 +69,7 @@ export class SubmissionsService {
                 data: {
                   homeworkId,
                   status: 'processing',
+                  videoCode: a.videoCode ?? null,
                   videoDurationSeconds:
                     a.durationSeconds == null ? null : Math.round(a.durationSeconds),
                   createdUser: teacherId,
@@ -174,6 +176,32 @@ export class SubmissionsService {
           errors.push(`Video ${i + 1}: ${student.name} ${student.lastname} ya tiene una entrega en esta tarea`);
       }),
     );
+
+    if (errors.length > 0) throw new BadRequestException(errors);
+  }
+
+  /** Un código de video no puede repetirse dentro de la misma tarea. */
+  private async validateVideoCodes(homeworkId: string, codes: (number | undefined)[]) {
+    const errors: string[] = [];
+    const seen = new Map<number, number>();
+    codes.forEach((code, i) => {
+      if (code == null) return;
+      if (seen.has(code))
+        errors.push(`Video ${i + 1}: el código ${code} ya se usó en el video ${seen.get(code)! + 1}`);
+      else seen.set(code, i);
+    });
+
+    if (seen.size > 0) {
+      const taken = await this.prisma.submission.findMany({
+        where: { homeworkId, state: 1, videoCode: { in: [...seen.keys()] } },
+        select: { videoCode: true },
+      });
+      const takenCodes = new Set(taken.map((t) => t.videoCode));
+      codes.forEach((code, i) => {
+        if (code != null && takenCodes.has(code))
+          errors.push(`Video ${i + 1}: el código ${code} ya existe en esta tarea`);
+      });
+    }
 
     if (errors.length > 0) throw new BadRequestException(errors);
   }

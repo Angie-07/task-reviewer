@@ -131,6 +131,7 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
       <Table striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>
+            <Table.Th>Código</Table.Th>
             <Table.Th>Estudiantes</Table.Th>
             <Table.Th>Video</Table.Th>
             <Table.Th>Subido</Table.Th>
@@ -143,6 +144,11 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
         <Table.Tbody>
           {submissions.map((sub) => (
             <Table.Tr key={sub.id}>
+              <Table.Td>
+                <Text size="sm" c={sub.videoCode == null ? 'dimmed' : undefined}>
+                  {sub.videoCode ?? '—'}
+                </Text>
+              </Table.Td>
               <Table.Td>
                 <Group gap={4}>
                   {sub.students.length > 1 && (

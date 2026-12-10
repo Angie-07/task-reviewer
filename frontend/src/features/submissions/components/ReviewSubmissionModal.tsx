@@ -169,7 +169,10 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
           <Stack gap="sm">
             <div>
               <Text fw={600} size="lg">{submission.homework?.name}</Text>
-              <Text size="sm" c="dimmed">{submission.homework?.course?.name} · {student}</Text>
+              <Text size="sm" c="dimmed">
+                {submission.homework?.course?.name}
+                {submission.videoCode != null && ` · Video ${submission.videoCode}`} · {student}
+              </Text>
             </div>
             <AspectRatio ratio={16 / 9}>
               <video

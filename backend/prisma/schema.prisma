@@ -165,6 +165,8 @@ model Submission {
   id                    String           @id @default(uuid()) @db.Uuid
   homeworkId            String           @map("homework_id") @db.Uuid
   videoUrl              String?          @map("video_url")
+  /// Código del video ingresado por el docente al subirlo (único por tarea).
+  videoCode             Int?             @map("video_code")
   /// Duración del video en segundos (leída por el navegador al subirlo).
   videoDurationSeconds  Int?             @map("video_duration_seconds")
   status                SubmissionStatus @default(processing)

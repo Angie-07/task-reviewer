@@ -105,8 +105,9 @@ El docente entra a Curso → Tarea y sube hasta 15 videos por tanda con
 
 - `files`: los videos (máx. 15, 50 MB c/u, `video/*`).
 - `assignments`: JSON con un elemento por archivo, en el mismo orden:
-  `[{ "studentIds": ["<uuid>"] }, { "studentIds": ["<uuid>", "<uuid>"] }]`.
-  Un video con varios estudiantes es una entrega grupal.
+  `[{ "studentIds": ["<uuid>"], "videoCode": 1 }, { "studentIds": ["<uuid>", "<uuid>"] }]`.
+  Un video con varios estudiantes es una entrega grupal. `videoCode` (opcional) es un entero ≥ 1
+  ingresado por el docente; no puede repetirse dentro de la misma tarea.
 
 Reglas: todos los estudiantes deben estar matriculados en el curso y cada estudiante puede tener
 **una sola entrega por tarea** (índice único `submission_student(homework_id, student_id)`).

@@ -6,6 +6,7 @@ import {
   Text,
   Button,
   MultiSelect,
+  NumberInput,
   ActionIcon,
   Paper,
   Progress,
@@ -47,6 +48,8 @@ interface VideoRow {
   file: File;
   previewUrl: string;
   studentIds: string[];
+  /** Código del video ingresado por el docente. */
+  videoCode?: number;
   /** Duración en segundos, leída de los metadatos del video. */
   durationSeconds?: number;
   error?: string;
@@ -180,6 +183,19 @@ export function BulkUploadVideosModal({
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, studentIds, error: undefined } : r)));
   };
 
+  const setRowCode = (key: string, value: string | number) => {
+    const videoCode = typeof value === 'number' ? value : undefined;
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, videoCode, error: undefined } : r)));
+  };
+
+  const duplicatedCodes = useMemo(() => {
+    const counts = new Map<number, number>();
+    rows.forEach((r) => {
+      if (r.videoCode !== undefined) counts.set(r.videoCode, (counts.get(r.videoCode) ?? 0) + 1);
+    });
+    return new Set([...counts].filter(([, n]) => n > 1).map(([code]) => code));
+  }, [rows]);
+
   const setRowDuration = (key: string, value: number) => {
     const durationSeconds = validDuration(value);
     if (durationSeconds === undefined) return;
@@ -198,7 +214,11 @@ export function BulkUploadVideosModal({
         };
       });
 
-  const canSubmit = rows.length > 0 && rows.every((r) => r.studentIds.length > 0) && !uploading;
+  const canSubmit =
+    rows.length > 0 &&
+    rows.every((r) => r.studentIds.length > 0) &&
+    duplicatedCodes.size === 0 &&
+    !uploading;
 
   const handleSubmit = async () => {
     setServerErrors([]);
@@ -212,6 +232,7 @@ export function BulkUploadVideosModal({
         items: rows.map((r, i) => ({
           file: r.file,
           studentIds: r.studentIds,
+          videoCode: r.videoCode,
           durationSeconds: durations[i],
         })),
         onProgress: setProgress,
@@ -319,17 +340,39 @@ export function BulkUploadVideosModal({
                         </ActionIcon>
                       </Tooltip>
                     </Group>
-                    <MultiSelect
-                      placeholder={row.studentIds.length ? undefined : 'Etiquetar estudiantes'}
-                      data={optionsFor(row)}
-                      value={row.studentIds}
-                      onChange={(ids) => setRowStudents(row.key, ids)}
-                      searchable
-                      clearable
-                      disabled={uploading}
-                      nothingFoundMessage="Sin estudiantes disponibles"
-                      error={row.error}
-                    />
+                    <Group align="flex-start" gap="xs" wrap="nowrap">
+                      <NumberInput
+                        placeholder="Código"
+                        aria-label="Código de video"
+                        value={row.videoCode ?? ''}
+                        onChange={(v) => setRowCode(row.key, v)}
+                        min={1}
+                        max={2_147_483_647}
+                        allowDecimal={false}
+                        allowNegative={false}
+                        hideControls
+                        disabled={uploading}
+                        error={
+                          row.videoCode !== undefined && duplicatedCodes.has(row.videoCode)
+                            ? 'Código repetido'
+                            : undefined
+                        }
+                        w={110}
+                        style={{ flexShrink: 0 }}
+                      />
+                      <MultiSelect
+                        placeholder={row.studentIds.length ? undefined : 'Etiquetar estudiantes'}
+                        data={optionsFor(row)}
+                        value={row.studentIds}
+                        onChange={(ids) => setRowStudents(row.key, ids)}
+                        searchable
+                        clearable
+                        disabled={uploading}
+                        nothingFoundMessage="Sin estudiantes disponibles"
+                        error={row.error}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </Group>
                   </Stack>
                 </Group>
               </Paper>

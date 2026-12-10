@@ -84,6 +84,8 @@ export interface Submission {
   id: string;
   homeworkId: string;
   videoUrl: string | null;
+  /** Código del video ingresado por el docente al subirlo. */
+  videoCode?: number | null;
   /** Duración del video en segundos. */
   videoDurationSeconds?: number | null;
   status: SubmissionStatus;

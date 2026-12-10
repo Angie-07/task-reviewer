@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsInt,
   IsNumber,
   IsOptional,
   IsUUID,
@@ -23,6 +24,13 @@ export class VideoAssignmentDto {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   studentIds: string[];
+
+  /** Código del video ingresado por el docente. */
+  @IsOptional()
+  @IsInt({ message: 'El código de video debe ser un número entero' })
+  @Min(1, { message: 'El código de video debe ser mayor que 0' })
+  @Max(2_147_483_647)
+  videoCode?: number;
 
   /** Duración del video en segundos, leída por el navegador al seleccionarlo. */
   @IsOptional()
