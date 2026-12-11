@@ -9,6 +9,7 @@ import {
   startReview,
   reviewSubmission,
   retryAiEvaluation,
+  downloadSubmissionReport,
   VideoAssignment,
   ReviewSubmissionPayload,
 } from '@/features/submissions/api/submissions.api';
@@ -129,6 +130,15 @@ export function useRetryAi(submissionId: string) {
     },
     onError: (error) => {
       notifications.show({ color: 'red', title: 'Error IA', message: getApiErrorMessage(error) });
+    },
+  });
+}
+
+export function useDownloadReport() {
+  return useMutation({
+    mutationFn: downloadSubmissionReport,
+    onError: (error) => {
+      notifications.show({ color: 'red', title: 'Error', message: getApiErrorMessage(error) });
     },
   });
 }

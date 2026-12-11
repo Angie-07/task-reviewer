@@ -17,8 +17,14 @@ import {
   SimpleGrid,
   AspectRatio,
 } from '@mantine/core';
-import { IconRobot, IconRefresh, IconAlertCircle } from '@tabler/icons-react';
-import { useSubmission, useStartReview, useReviewSubmission, useRetryAi } from '../hooks/useSubmissions';
+import { IconRobot, IconRefresh, IconAlertCircle, IconFileTypePdf } from '@tabler/icons-react';
+import {
+  useSubmission,
+  useStartReview,
+  useReviewSubmission,
+  useRetryAi,
+  useDownloadReport,
+} from '../hooks/useSubmissions';
 import { PerformanceLevel, RubricCriterion } from '@/types';
 import {
   CriterionEvaluationPayload,
@@ -52,6 +58,7 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
   const startReview = useStartReview(submissionId ?? '');
   const reviewMutation = useReviewSubmission(submissionId ?? '');
   const retryAi = useRetryAi(submissionId ?? '');
+  const downloadReport = useDownloadReport();
 
   const [evals, setEvals] = useState<EvalState[]>([]);
   const [started, setStarted] = useState(false);
@@ -167,13 +174,27 @@ export function ReviewSubmissionModal({ submissionId, opened, onClose }: Props) 
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg" style={{ alignItems: 'start' }}>
           {/* Left: video */}
           <Stack gap="sm">
-            <div>
-              <Text fw={600} size="lg">{submission.homework?.name}</Text>
-              <Text size="sm" c="dimmed">
-                {submission.homework?.course?.name}
-                {submission.videoCode != null && ` · Video ${submission.videoCode}`} · {student}
-              </Text>
-            </div>
+            <Group justify="space-between" align="flex-start" wrap="nowrap">
+              <div>
+                <Text fw={600} size="lg">{submission.homework?.name}</Text>
+                <Text size="sm" c="dimmed">
+                  {submission.homework?.course?.name}
+                  {submission.videoCode != null && ` · Video ${submission.videoCode}`} · {student}
+                </Text>
+              </div>
+              {submission.teacherReviewed && (
+                <Button
+                  size="xs"
+                  variant="light"
+                  color="teal"
+                  leftSection={<IconFileTypePdf size={14} />}
+                  loading={downloadReport.isPending}
+                  onClick={() => downloadReport.mutate(submission.id)}
+                >
+                  Descargar informe
+                </Button>
+              )}
+            </Group>
             <AspectRatio ratio={16 / 9}>
               <video
                 src={submission.videoUrl ?? undefined}

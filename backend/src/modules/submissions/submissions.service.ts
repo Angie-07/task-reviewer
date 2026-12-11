@@ -19,6 +19,7 @@ import {
 } from './dto/bulk-upload.dto';
 import { SubmissionAiService } from './submission-ai.service';
 import { SubmissionProcessorService } from './submission-processor.service';
+import { renderEvaluationReport } from './evaluation-report.pdf';
 
 type AuthUser = { id: string; role: string };
 
@@ -254,6 +255,73 @@ export class SubmissionsService {
       throw new ForbiddenException();
 
     return { message: 'Submission retrieved', data: submission };
+  }
+
+  /**
+   * Informe PDF con el resultado por indicador. Solo existe una vez que el
+   * docente publicó la nota y siempre refleja la última versión publicada.
+   */
+  async buildReport(id: string, user: AuthUser) {
+    const submission = await this.prisma.submission.findFirst({
+      where: { id, state: 1 },
+      include: {
+        homework: {
+          include: {
+            course: { include: { teacher: { select: publicUserSelect } } },
+            rubric: {
+              include: {
+                criteria: {
+                  where: { state: 1 },
+                  orderBy: { orderIndex: 'asc' },
+                  include: { levelDescriptors: true },
+                },
+              },
+            },
+          },
+        },
+        ...taggedStudentsInclude,
+        evaluations: true,
+      },
+    });
+    if (!submission) throw new NotFoundException('Submission not found');
+    if (user.role === 'teacher' && submission.homework.course.teacherId !== user.id)
+      throw new ForbiddenException();
+    if (!submission.teacherReviewed)
+      throw new BadRequestException('El informe estará disponible cuando publiques la nota');
+
+    const { homework } = submission;
+    const teacher = homework.course.teacher;
+    const evaluationByCriterion = new Map(submission.evaluations.map((e) => [e.criterionId, e]));
+
+    const pdf = await renderEvaluationReport({
+      courseName: homework.course.name,
+      homeworkName: homework.name,
+      teacherName: `${teacher.name} ${teacher.lastname}`,
+      students: submission.students.map(({ student }) => ({
+        fullName: `${student.name} ${student.lastname}`,
+        code: student.code,
+      })),
+      videoCode: submission.videoCode,
+      publishedAt: submission.reviewSubmittedAt ?? new Date(),
+      indicators: homework.rubric.criteria.flatMap((c) => {
+        const ev = evaluationByCriterion.get(c.id);
+        if (!ev) return [];
+        return [
+          {
+            name: c.name,
+            description: c.description,
+            level: ev.finalLevel,
+            levelDescriptor:
+              c.levelDescriptors.find((d) => d.level === ev.finalLevel)?.description ?? null,
+            teacherComment: ev.finalReasoning,
+          },
+        ];
+      }),
+    });
+
+    const who = submission.students.map(({ student }) => student.lastname).join('-') || 'entrega';
+    const fileName = `Informe - ${homework.name} - ${who}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+    return { pdf, fileName };
   }
 
   /** Elimina la entrega y libera a sus estudiantes para que puedan volver a etiquetarse. */

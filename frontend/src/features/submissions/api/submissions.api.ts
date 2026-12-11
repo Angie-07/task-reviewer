@@ -62,6 +62,39 @@ export async function retryAiEvaluation(id: string): Promise<Submission> {
   return data.data;
 }
 
+/** Lee el nombre de archivo de Content-Disposition (prefiere filename*, en UTF-8). */
+function fileNameFromDisposition(header: string | undefined, fallback: string) {
+  const encoded = header?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (encoded) return decodeURIComponent(encoded);
+  return header?.match(/filename="([^"]+)"/i)?.[1] ?? fallback;
+}
+
+/** Descarga el informe PDF de resultados por indicador (solo con la nota publicada). */
+export async function downloadSubmissionReport(id: string): Promise<void> {
+  try {
+    const res = await apiClient.get<Blob>(`/submissions/${id}/report`, { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileNameFromDisposition(res.headers['content-disposition'], 'informe.pdf');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    // Con responseType 'blob' el error JSON del backend también llega como Blob
+    const body = (error as { response?: { data?: unknown } }).response?.data;
+    if (body instanceof Blob) {
+      try {
+        (error as { response: { data: unknown } }).response.data = JSON.parse(await body.text());
+      } catch {
+        /* se deja el error tal cual */
+      }
+    }
+    throw error;
+  }
+}
+
 export const MAX_VIDEOS_PER_BATCH = 15;
 export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 

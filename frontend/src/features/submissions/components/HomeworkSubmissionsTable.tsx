@@ -23,8 +23,9 @@ import {
   IconTrash,
   IconAlertTriangle,
   IconUsers,
+  IconFileTypePdf,
 } from '@tabler/icons-react';
-import { useDeleteSubmission } from '@/features/submissions/hooks/useSubmissions';
+import { useDeleteSubmission, useDownloadReport } from '@/features/submissions/hooks/useSubmissions';
 import { ReviewSubmissionModal } from './ReviewSubmissionModal';
 import { Submission } from '@/types';
 import { formatClock } from '@/lib/utils';
@@ -90,6 +91,7 @@ function StatusBadge({ sub }: { readonly sub: Submission }) {
 export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
   const [reviewId, setReviewId] = useState<string | null>(null);
   const deleteMutation = useDeleteSubmission();
+  const downloadReport = useDownloadReport();
 
   const confirmDelete = (sub: Submission) => {
     const names = sub.students.map((s) => `${s.student.name} ${s.student.lastname}`).join(', ');
@@ -138,7 +140,7 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
             <Table.Th>Estado</Table.Th>
             <Table.Th>Niveles</Table.Th>
             <Table.Th>Tiempo de revisión</Table.Th>
-            <Table.Th w={170}>Acciones</Table.Th>
+            <Table.Th w={200}>Acciones</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -218,6 +220,23 @@ export function HomeworkSubmissionsTable({ submissions, isLoading }: Props) {
                   >
                     {sub.teacherReviewed ? 'Ver/Editar' : 'Revisar'}
                   </Button>
+                  <Tooltip
+                    label={
+                      sub.teacherReviewed
+                        ? 'Descargar informe PDF para el estudiante'
+                        : 'Disponible al publicar la nota'
+                    }
+                  >
+                    <ActionIcon
+                      variant="subtle"
+                      color="teal"
+                      disabled={!sub.teacherReviewed}
+                      onClick={() => downloadReport.mutate(sub.id)}
+                      loading={downloadReport.isPending && downloadReport.variables === sub.id}
+                    >
+                      <IconFileTypePdf size={16} />
+                    </ActionIcon>
+                  </Tooltip>
                   <Tooltip label="Eliminar entrega">
                     <ActionIcon
                       variant="subtle"

@@ -6,7 +6,8 @@ import { ResponseInterceptor } from '@/common/interceptors/response.interceptor'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors();
+  // Content-Disposition visible para que el front lea el nombre de los PDFs
+  app.enableCors({ exposedHeaders: ['Content-Disposition'] });
 
   app.setGlobalPrefix('api');
   app.useGlobalPipes(

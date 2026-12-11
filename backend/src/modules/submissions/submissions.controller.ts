@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   UploadedFiles,
   BadRequestException,
+  StreamableFile,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -44,6 +45,18 @@ export class SubmissionsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
     return this.submissionsService.findOne(id, user);
+  }
+
+  /** Descarga el informe PDF de resultados por indicador (nota ya publicada). */
+  @Roles('teacher', 'admin')
+  @Get(':id/report')
+  async report(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: any) {
+    const { pdf, fileName } = await this.submissionsService.buildReport(id, user);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${fileName.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      length: pdf.length,
+    });
   }
 
   @Roles('teacher')
